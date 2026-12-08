@@ -6,7 +6,6 @@
     "lostContact": "Kontak dengan server render terputus. Silakan render lagi.",
     "serverStatus": "Server merespons dengan {{status}}"
   },
-  "uploadFailed": "Unggahan gagal: {{status}}",
   "signIn": {
     "loggedOut": "Masuk di 3Speak untuk memakai editor.",
     "failed": "Masuk di 3Speak untuk mengunggah dan me-render (proses masuk dibatalkan atau tidak berhasil)."

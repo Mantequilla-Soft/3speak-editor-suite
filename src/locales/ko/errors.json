@@ -6,7 +6,6 @@
     "lostContact": "렌더링 서버와 연결이 끊겼어요. 다시 렌더링하세요.",
     "serverStatus": "서버 응답: {{status}}"
   },
-  "uploadFailed": "업로드 실패: {{status}}",
   "signIn": {
     "loggedOut": "편집기를 사용하려면 3Speak에 로그인하세요.",
     "failed": "업로드하고 렌더링하려면 3Speak에 로그인하세요 (로그인이 취소됐거나 잘 되지 않았어요)."

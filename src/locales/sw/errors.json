@@ -6,7 +6,6 @@
     "lostContact": "Mawasiliano na seva ya utengenezaji yamepotea. Tafadhali tengeneza tena.",
     "serverStatus": "Seva ilijibu {{status}}"
   },
-  "uploadFailed": "Upakiaji umeshindwa: {{status}}",
   "signIn": {
     "loggedOut": "Ingia kwenye 3Speak ili kutumia kihariri.",
     "failed": "Ingia kwenye 3Speak ili kupakia na kutengeneza (kuingia kulighairiwa au hakukufanya kazi)."

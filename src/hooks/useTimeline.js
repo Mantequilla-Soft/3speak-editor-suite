@@ -6,125 +6,15 @@ import { rippleTrackId, rippleTrack } from '../utils/ripple'
 import { finiteDuration, isUsableDuration, pickDuration } from '../utils/mediaDuration'
 import { isHlsUrl, getHlsDuration } from '../utils/hlsHelper'
 import { downloadHlsToMp4 } from '../utils/hlsDownloader'
-import { api, getBackendUrl } from '../utils/backendSelector'
-import { authHeaders, authFetch, dropToken } from '../utils/editorAuth'
+import { api } from '../utils/backendSelector'
+import { uploadToServer } from '../utils/serverUpload'
 import { MAX_TIMELINE_SECONDS, MAX_IMPORT_BYTES, getTimelineEnd } from '../utils/limits'
 import { useHistoryStore, useUndoableState } from './useHistory'
-import { createSHA256 } from 'hash-wasm'
 import { isAudioMode } from '../utils/editorMode'
 import { applyGroupCut } from '../utils/groupSilence'
 import { splitPair } from '../utils/transitions'
 import { t } from '../i18n'
 import { partName, stripPart } from '../utils/partName'
-
-// Upload requests (whole small files or chunks of big ones) in flight at once,
-// shared by every upload; the rest wait for a free slot. Kept under the
-// browser's 6 connections per host (the API is HTTP/1.1).
-const MAX_PARALLEL_REQUESTS = 4
-let activeRequests = 0
-const requestQueue = []
-function withUploadSlot(task) {
-  return new Promise((resolve, reject) => {
-    const run = () => {
-      activeRequests++
-      task().then(resolve, reject).finally(() => {
-        activeRequests--
-        const next = requestQueue.shift()
-        if (next) next()
-      })
-    }
-    if (activeRequests < MAX_PARALLEL_REQUESTS) run()
-    else requestQueue.push(run)
-  })
-}
-
-// Files above this go up in chunks (size set by the backend), several at once
-const CHUNKED_FROM_BYTES = 8 * 1024 * 1024
-const CHUNK_ATTEMPTS = 4
-
-// One XHR (for upload progress), signed in (utils/editorAuth). Resolves the JSON answer; rejects with .status
-// set. A 401 drops the token and tries once more with a fresh one.
-async function sendXhr(method, url, body, onProgress, retried = false) {
-  const auth = await authHeaders()
-  return new Promise((resolve, reject) => {
-    const xhr = new XMLHttpRequest()
-    xhr.open(method, url)
-    xhr.setRequestHeader('Authorization', auth.Authorization)
-    if (body instanceof Blob && !(body instanceof File)) xhr.setRequestHeader('Content-Type', 'application/octet-stream')
-    if (onProgress) {
-      xhr.upload.addEventListener('progress', (e) => {
-        if (e.lengthComputable) onProgress(e.loaded / e.total)
-      })
-    }
-    xhr.onload = () => {
-      if (xhr.status >= 200 && xhr.status < 300) {
-        try { resolve(JSON.parse(xhr.responseText)) } catch { reject(new Error('Invalid response from server')) }
-      } else if (xhr.status === 401 && !retried) {
-        dropToken()
-        resolve(sendXhr(method, url, body, onProgress, true))
-      } else {
-        const err = new Error(`Upload failed: ${xhr.status}`)
-        err.status = xhr.status
-        reject(err)
-      }
-    }
-    xhr.onerror = () => reject(new Error('Upload network error'))
-    xhr.send(body)
-  })
-}
-
-async function postJson(url, body) {
-  const res = await authFetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
-  if (!res.ok) throw new Error(`Upload failed: ${res.status}`)
-  return res.json()
-}
-
-// SHA-256 of a file, read in pieces so a big file never sits in memory whole
-// (crypto.subtle cannot hash in pieces). About a second per few hundred MB.
-async function hashFile(file) {
-  const hasher = await createSHA256()
-  const piece = 8 * 1024 * 1024
-  for (let offset = 0; offset < file.size; offset += piece) {
-    hasher.update(new Uint8Array(await file.slice(offset, offset + piece).arrayBuffer()))
-  }
-  return hasher.digest('hex')
-}
-
-// Send a big file as chunks in parallel (retrying each a few times), then
-// have the backend join them. Resolves what POST /api/upload would answer.
-async function uploadInChunks(file, name, onProgress, hash) {
-  const { uploadId, chunkSize, chunks } = await postJson(api('/api/upload/chunked/init'), { name, size: file.size, hash })
-  const sent = new Array(chunks).fill(0)
-  const report = () => onProgress?.(sent.reduce((a, b) => a + b, 0) / file.size)
-  let failed = false
-
-  const sendChunk = async (index) => {
-    const blob = file.slice(index * chunkSize, Math.min(file.size, (index + 1) * chunkSize))
-    for (let attempt = 1; ; attempt++) {
-      if (failed) return
-      try {
-        await withUploadSlot(() => (failed
-          ? Promise.resolve()
-          : sendXhr('PUT', api(`/api/upload/chunked/${uploadId}/${index}`), blob, (f) => { sent[index] = f * blob.size; report() })))
-        sent[index] = blob.size
-        report()
-        return
-      } catch (err) {
-        sent[index] = 0
-        report()
-        // 4xx means the chunk itself is wrong; retrying will not help
-        if (attempt >= CHUNK_ATTEMPTS || (err.status >= 400 && err.status < 500)) {
-          failed = true
-          throw err
-        }
-        await new Promise(r => setTimeout(r, 1000 * 2 ** (attempt - 1)))
-      }
-    }
-  }
-
-  await Promise.all(Array.from({ length: chunks }, (_, i) => sendChunk(i)))
-  return postJson(api(`/api/upload/chunked/${uploadId}/complete`), {})
-}
 
 let clipIdCounter = 0
 let trackIdCounter = 0
@@ -460,40 +350,10 @@ export function useTimeline() {
   const selectedClip = selectedClipId ? findClip(selectedClipId).clip : null
   const selectedLibraryItem = library.find(item => item.id === selectedLibraryId)
 
-  // Upload a file to the backend, returns server URL (e.g. /api/upload/files/abc.mp4)
-  // When using a remote backend, makes the returned URL absolute
-  // onProgress(0..1) is called during upload
-  // Upload a file for the backend (480p encode, rendering). The file is hashed
-  // first: if the backend already has it, nothing is sent at all (and an HEVC
-  // file's converted copy comes along). Otherwise small files go in one
-  // request, big ones in parallel chunks. Resolves
+  // Upload a file for the backend (480p encode, rendering), utils/serverUpload.js:
+  // hash check first, big files in chunks, one upload per File. Resolves
   // { url (absolute), filename, duration, browserSafe, encodes, reused?, encodeState? }.
-  const uploadFileToServer = useCallback(async (file, name, onProgress) => {
-    let data = null
-    let hash = null
-    try {
-      hash = await hashFile(file)
-      const res = await fetch(api(`/api/upload/by-hash/${hash}`), { cache: 'no-store' })
-      if (res.ok) {
-        data = await res.json()
-        console.log(`[upload] ${file.name} already on the server, upload skipped (${data.encodeState})`)
-        onProgress?.(1)
-      }
-    } catch (err) {
-      console.warn(`[upload] Hash check skipped for ${file.name}: ${err.message}`)
-    }
-    if (!data && file.size > CHUNKED_FROM_BYTES) {
-      data = await uploadInChunks(file, name || file.name, onProgress, hash)
-    } else if (!data) {
-      const formData = new FormData()
-      formData.append('file', file, name || file.name)
-      const query = hash ? `?hash=${hash}` : ''
-      data = await withUploadSlot(() => sendXhr('POST', api(`/api/upload${query}`), formData, onProgress))
-    }
-    const backendUrl = getBackendUrl()
-    const url = backendUrl && data.url && data.url.startsWith('/') ? `${backendUrl}${data.url}` : data.url
-    return { ...data, url }
-  }, [])
+  const uploadFileToServer = useCallback((file, name, onProgress) => uploadToServer(file, name || file.name, onProgress), [])
 
   // Show the backend's 480p H.264 copy instead of a local file this browser
   // cannot decode (HEVC, 10-bit). The undo history is patched too, so undo
@@ -1082,13 +942,14 @@ export function useTimeline() {
       })
     }
 
-    // The creator's own file (from the 3Speak uploader): if this browser cannot
-    // show it, upload it now so its 480p copy can stand in for the preview
+    // The creator's own file (from the 3Speak uploader): upload it now, in the
+    // background, like a file imported here, so Render does not have to send
+    // it first. If this browser cannot show it, its 480p copy then stands in
+    // for the preview.
     if (options.file && mediaType === 'video') {
+      const patchItem = (fields) => setLibrary(prev => prev.map(i => (i.id === libraryId ? { ...i, ...fields } : i)))
       probeMedia(options.file).then(probe => {
-        if (probe.playable) return
-        const patchItem = (fields) => setLibrary(prev => prev.map(i => (i.id === libraryId ? { ...i, ...fields } : i)))
-        patchItem({ needsConversion: true, uploading: true, uploadProgress: 0 })
+        patchItem({ needsConversion: !probe.playable, uploading: true, uploadProgress: 0 })
         return uploadFileToServer(options.file, item.name, (p) => patchItem({ uploadProgress: p })).then(info => {
           patchItem({ uploading: false, uploadProgress: 1 })
           applyServerUrl(libraryId, info.url)
@@ -1097,7 +958,7 @@ export function useTimeline() {
           patchItem({ uploading: false, uploadError: err.message })
           throw err
         })
-      }).catch(err => console.warn(`[load-media] Upload for preview failed: ${err.message}`))
+      }).catch(err => console.warn(`[load-media] Background upload failed: ${err.message}`))
     }
 
     // The updater may run later, so callers look the clip up in `tracks` by id

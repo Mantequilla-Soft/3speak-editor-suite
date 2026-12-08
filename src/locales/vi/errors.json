@@ -6,7 +6,6 @@
     "lostContact": "Mất kết nối với máy chủ kết xuất. Vui lòng kết xuất lại.",
     "serverStatus": "Máy chủ phản hồi {{status}}"
   },
-  "uploadFailed": "Tải lên thất bại: {{status}}",
   "signIn": {
     "loggedOut": "Hãy đăng nhập 3Speak để dùng trình chỉnh sửa.",
     "failed": "Hãy đăng nhập 3Speak để tải lên và kết xuất (lượt đăng nhập đã bị hủy hoặc không thành công)."

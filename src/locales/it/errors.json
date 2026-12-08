@@ -6,7 +6,6 @@
     "lostContact": "Contatto perso con il server di rendering. Rifai il rendering.",
     "serverStatus": "Il server ha risposto {{status}}"
   },
-  "uploadFailed": "Caricamento non riuscito: {{status}}",
   "signIn": {
     "loggedOut": "Accedi su 3Speak per usare l'editor.",
     "failed": "Accedi su 3Speak per caricare e fare il rendering (l'accesso è stato annullato o non ha funzionato)."

@@ -6,7 +6,6 @@
     "lostContact": "Die Verbindung zum Render-Server ist abgebrochen. Bitte rendere erneut.",
     "serverStatus": "Der Server hat mit {{status}} geantwortet"
   },
-  "uploadFailed": "Upload fehlgeschlagen: {{status}}",
   "signIn": {
     "loggedOut": "Melde dich bei 3Speak an, um den Editor zu nutzen.",
     "failed": "Melde dich bei 3Speak an, um hochzuladen und zu rendern (die Anmeldung wurde abgebrochen oder hat nicht geklappt)."
