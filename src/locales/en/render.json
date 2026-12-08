@@ -22,6 +22,7 @@
     "videoPodcast": "Video podcast",
     "videoPodcastTitle": "The whole episode as a 16:9 video with the cover, a waveform, captions and who is speaking",
     "useAudio": "Use this audio",
+    "useVideo": "Use this video",
     "sendVideo": "Send Video"
   },
   "failed": "Render failed: {{error}}",

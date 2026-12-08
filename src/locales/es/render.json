@@ -22,6 +22,7 @@
     "videoPodcast": "Videopodcast",
     "videoPodcastTitle": "El episodio completo como video 16:9 con la portada, una forma de onda, subtítulos y quién habla",
     "useAudio": "Usar este audio",
+    "useVideo": "Usar este video",
     "sendVideo": "Enviar video"
   },
   "failed": "Falló el renderizado: {{error}}",

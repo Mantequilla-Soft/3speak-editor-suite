@@ -22,6 +22,7 @@
     "videoPodcast": "Podcast wideo",
     "videoPodcastTitle": "Cały odcinek jako film 16:9 z okładką, falą dźwięku, napisami i informacją, kto mówi",
     "useAudio": "Użyj tego audio",
+    "useVideo": "Użyj tego filmu",
     "sendVideo": "Wyślij film"
   },
   "failed": "Renderowanie nie powiodło się: {{error}}",

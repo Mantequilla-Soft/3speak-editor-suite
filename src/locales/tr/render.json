@@ -22,6 +22,7 @@
     "videoPodcast": "Video podcast",
     "videoPodcastTitle": "Tüm bölüm; kapak, dalga formu, altyazılar ve kimin konuştuğuyla 16:9 video olarak",
     "useAudio": "Bu sesi kullan",
+    "useVideo": "Bu videoyu kullan",
     "sendVideo": "Videoyu Gönder"
   },
   "failed": "İşleme başarısız: {{error}}",

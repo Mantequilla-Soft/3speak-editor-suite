@@ -22,6 +22,7 @@
     "videoPodcast": "Videocast",
     "videoPodcastTitle": "O episódio inteiro como vídeo 16:9 com a capa, uma forma de onda, legendas e quem está falando",
     "useAudio": "Usar este áudio",
+    "useVideo": "Usar este vídeo",
     "sendVideo": "Enviar vídeo"
   },
   "failed": "Falha na renderização: {{error}}",

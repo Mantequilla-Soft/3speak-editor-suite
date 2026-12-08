@@ -22,6 +22,7 @@
     "videoPodcast": "Video-Podcast",
     "videoPodcastTitle": "Die ganze Folge als 16:9-Video mit Cover, Wellenform, Untertiteln und wer gerade spricht",
     "useAudio": "Dieses Audio verwenden",
+    "useVideo": "Dieses Video verwenden",
     "sendVideo": "Video senden"
   },
   "failed": "Rendern fehlgeschlagen: {{error}}",
