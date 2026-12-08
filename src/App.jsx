@@ -31,7 +31,7 @@ import { useAudioTemplate } from './hooks/useAudioTemplate'
 import { applyAudioTemplate, removeAudioTemplate, appliedRoles, hasSlots } from './utils/audioTemplate'
 import { loadLoudness, planCuts } from './utils/silenceDetect'
 import { combineLoudness, groupSpan, overlappingVoices } from './utils/groupSilence'
-import { isAudioMode } from './utils/editorMode'
+import { isAudioMode, isUseVideo } from './utils/editorMode'
 import { audiogramsToPost } from './utils/audiogramLayers'
 import { audioFileName } from './utils/audioTemplate'
 import { usePersonMasks } from './hooks/usePersonMasks'
@@ -1867,7 +1867,7 @@ function App() {
                     onClick={() => setShowPreview(true)}
                   >
                     <Send size={14} />
-                    <span>{audioMode ? t('render.done.useAudio') : t('render.done.sendVideo')}</span>
+                    <span>{audioMode ? t('render.done.useAudio') : isUseVideo ? t('render.done.useVideo') : t('render.done.sendVideo')}</span>
                   </button>
                 )}
               </>
@@ -2412,7 +2412,7 @@ function App() {
                   }}
                 >
                   <Send size={14} />
-                  <span>{audioMode ? t('render.done.useAudio') : t('render.done.sendVideo')}</span>
+                  <span>{audioMode ? t('render.done.useAudio') : isUseVideo ? t('render.done.useVideo') : t('render.done.sendVideo')}</span>
                 </button>
               </div>
               )}

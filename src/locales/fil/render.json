@@ -22,6 +22,7 @@
     "videoPodcast": "Video podcast",
     "videoPodcastTitle": "Ang buong episode bilang 16:9 na video na may cover, waveform, captions at kung sino ang nagsasalita",
     "useAudio": "Gamitin ang audio na ito",
+    "useVideo": "Gamitin ang video na ito",
     "sendVideo": "Ipadala ang video"
   },
   "failed": "Pumalya ang render: {{error}}",

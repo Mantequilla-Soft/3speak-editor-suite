@@ -22,6 +22,7 @@
     "videoPodcast": "视频播客",
     "videoPodcastTitle": "把整集做成 16:9 视频，包含封面、波形、字幕和说话人",
     "useAudio": "使用此音频",
+    "useVideo": "使用此视频",
     "sendVideo": "发送视频"
   },
   "failed": "渲染失败：{{error}}",

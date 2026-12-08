@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { readEditorMode } from '../src/utils/editorMode'
+import { readEditorMode, readUseVideo } from '../src/utils/editorMode'
 import { maxSecondsFor, MAX_SHORT_SECONDS, MAX_AUDIO_SECONDS, limitText, formatLength, MAX_TIMELINE_SECONDS } from '../src/utils/limits'
 
 describe('editor mode', () => {
@@ -8,6 +8,12 @@ describe('editor mode', () => {
     expect(readEditorMode('?mode=video')).toBe('video')
     expect(readEditorMode('?mode=AUDIO')).toBe('video')
     expect(readEditorMode('')).toBe('video')
+  })
+  it('the video goes back to the page (Use this video) only for ?use=video', () => {
+    expect(readUseVideo('?compact=true&use=video')).toBe(true)
+    expect(readUseVideo('?use=audio')).toBe(false)
+    expect(readUseVideo('?use=VIDEO')).toBe(false)
+    expect(readUseVideo('')).toBe(false)
   })
   it('the page limit follows the mode (tests run as the video editor)', () => {
     expect(maxSecondsFor('audio')).toBe(MAX_AUDIO_SECONDS)

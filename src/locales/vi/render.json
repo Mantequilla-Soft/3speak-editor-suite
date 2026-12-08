@@ -22,6 +22,7 @@
     "videoPodcast": "Podcast video",
     "videoPodcastTitle": "Cả tập dưới dạng video 16:9 với ảnh bìa, dạng sóng, phụ đề và người đang nói",
     "useAudio": "Dùng âm thanh này",
+    "useVideo": "Dùng video này",
     "sendVideo": "Gửi video"
   },
   "failed": "Kết xuất thất bại: {{error}}",

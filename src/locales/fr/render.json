@@ -22,6 +22,7 @@
     "videoPodcast": "Podcast vidéo",
     "videoPodcastTitle": "L'épisode entier en vidéo 16:9 avec la pochette, une forme d'onde, les sous-titres et le nom de la personne qui parle",
     "useAudio": "Utiliser cet audio",
+    "useVideo": "Utiliser cette vidéo",
     "sendVideo": "Envoyer la vidéo"
   },
   "failed": "Échec du rendu : {{error}}",

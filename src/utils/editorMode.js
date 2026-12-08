@@ -11,3 +11,16 @@ export function readEditorMode(search = typeof window !== 'undefined' ? window.l
 
 export const EDITOR_MODE = readEditorMode()
 export const isAudioMode = EDITOR_MODE === 'audio'
+
+// ?use=video: the page takes the finished video back instead of posting it
+// (3Speak's "Shorts editor" in an own Short's Edit: the render replaces that
+// Short's video). The send buttons then read "Use this video".
+export function readUseVideo(search = typeof window !== 'undefined' ? window.location.search : '') {
+  try {
+    return new URLSearchParams(search).get('use') === 'video'
+  } catch {
+    return false
+  }
+}
+
+export const isUseVideo = readUseVideo()

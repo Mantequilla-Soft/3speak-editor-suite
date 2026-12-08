@@ -22,6 +22,7 @@
     "videoPodcast": "ビデオポッドキャスト",
     "videoPodcastTitle": "カバー、波形、字幕、話している人の名前付きで、エピソード全編を 16:9 の動画にします",
     "useAudio": "この音声を使う",
+    "useVideo": "この動画を使う",
     "sendVideo": "動画を送信"
   },
   "failed": "レンダリングに失敗しました：{{error}}",

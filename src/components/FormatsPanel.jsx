@@ -9,6 +9,7 @@ import { maxSecondsFor, limitText } from '../utils/limits'
 import { isHlsUrl } from '../utils/hlsHelper'
 import { isProRefusal } from '../utils/landscapeAccess'
 import { useT } from '../i18n'
+import { isUseVideo } from '../utils/editorMode'
 
 // A clip's footage the face tracker can open here: its own file, else the
 // editing copy on our backend (an HLS stream can not be read frame by frame)
@@ -233,7 +234,7 @@ export default function FormatsPanel({
                   <a className="formats-btn" href={j.outputUrl} download target="_blank" rel="noopener noreferrer"><Download size={14} />{t('formats.render.download')}</a>
                   {canSend && (
                     <button className="formats-btn" onClick={() => onSend({ outputUrl: j.outputUrl, aspect: a, subtitles: j.subtitles })}>
-                      <Send size={14} />{isShortAspect(a) ? t('formats.render.postShort') : t('formats.render.postVideo')}
+                      <Send size={14} />{isUseVideo ? t('render.done.useVideo') : isShortAspect(a) ? t('formats.render.postShort') : t('formats.render.postVideo')}
                     </button>
                   )}
                 </div>

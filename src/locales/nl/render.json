@@ -22,6 +22,7 @@
     "videoPodcast": "Videopodcast",
     "videoPodcastTitle": "De hele aflevering als 16:9-video met de cover, een golfvorm, ondertitels en wie er spreekt",
     "useAudio": "Deze audio gebruiken",
+    "useVideo": "Deze video gebruiken",
     "sendVideo": "Video versturen"
   },
   "failed": "Renderen mislukt: {{error}}",

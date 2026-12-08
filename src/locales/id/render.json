@@ -22,6 +22,7 @@
     "videoPodcast": "Podcast video",
     "videoPodcastTitle": "Seluruh episode sebagai video 16:9 dengan sampul, gelombang suara, teks, dan siapa yang berbicara",
     "useAudio": "Pakai audio ini",
+    "useVideo": "Pakai video ini",
     "sendVideo": "Kirim video"
   },
   "failed": "Render gagal: {{error}}",

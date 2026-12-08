@@ -22,6 +22,7 @@
     "videoPodcast": "Podikasti ya video",
     "videoPodcastTitle": "Kipindi kizima kama video ya 16:9 yenye jalada, mawimbi ya sauti, manukuu na anayezungumza",
     "useAudio": "Tumia sauti hii",
+    "useVideo": "Tumia video hii",
     "sendVideo": "Tuma video"
   },
   "failed": "Utengenezaji umeshindwa: {{error}}",
