@@ -6,7 +6,6 @@
     "lostContact": "Het contact met de renderserver is verbroken. Render opnieuw.",
     "serverStatus": "Server antwoordde met {{status}}"
   },
-  "uploadFailed": "Upload mislukt: {{status}}",
   "signIn": {
     "loggedOut": "Log in op 3Speak om de editor te gebruiken.",
     "failed": "Log in op 3Speak om te uploaden en te renderen (het inloggen is geannuleerd of werkte niet)."

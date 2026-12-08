@@ -6,7 +6,6 @@
     "lostContact": "Contact perdu avec le serveur de rendu. Relancez le rendu.",
     "serverStatus": "Le serveur a répondu {{status}}"
   },
-  "uploadFailed": "Échec de l'envoi : {{status}}",
   "signIn": {
     "loggedOut": "Connectez-vous sur 3Speak pour utiliser l'éditeur.",
     "failed": "Connectez-vous sur 3Speak pour envoyer et faire le rendu (la connexion a été annulée ou n'a pas marché)."

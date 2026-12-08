@@ -6,7 +6,6 @@
     "lostContact": "Se perdió el contacto con el servidor de renderizado. Vuelve a renderizar.",
     "serverStatus": "El servidor respondió con {{status}}"
   },
-  "uploadFailed": "Error al subir: {{status}}",
   "signIn": {
     "loggedOut": "Inicia sesión en 3Speak para usar el editor.",
     "failed": "Inicia sesión en 3Speak para subir y renderizar (el inicio de sesión se canceló o no funcionó)."

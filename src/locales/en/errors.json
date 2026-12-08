@@ -6,7 +6,6 @@
     "lostContact": "Lost contact with the render server. Please render again.",
     "serverStatus": "Server responded with {{status}}"
   },
-  "uploadFailed": "Upload failed: {{status}}",
   "signIn": {
     "loggedOut": "Log in on 3Speak to use the editor.",
     "failed": "Sign in on 3Speak to upload and render (the sign-in was cancelled or did not work)."

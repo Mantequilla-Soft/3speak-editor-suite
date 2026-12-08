@@ -18,6 +18,7 @@ import { loadCreditOf, isMusicLoad } from '../utils/loadCredit'
 import { podcastEpisodeOf } from '../utils/podcastEpisode'
 import { reframeForRender, exportSizes } from '../utils/exportAs'
 import { submitRender, pollRender, statusPhase } from '../utils/renderQueue'
+import { uploadToServer } from '../utils/serverUpload'
 import { t } from '../i18n'
 
 const isIframe = typeof window !== 'undefined' && window.parent !== window
@@ -279,28 +280,12 @@ export function useIframeApi({ addToLibraryAndTimeline, addMusicClip = null, tra
   }, [abortActiveJob])
 
   /**
-   * Upload a local File to the backend, returns the server URL.
+   * Upload a local File to the backend, returns the server URL. The same path
+   * as an import (utils/serverUpload.js): hash check, big files in chunks, and
+   * a file already on its way (the background upload of a handed-in video) is
+   * waited for instead of sent again.
    */
-  const uploadFile = useCallback(async (file, name) => {
-    const formData = new FormData()
-    formData.append('file', file, name || file.name)
-
-    const res = await authFetch(api('/api/upload'), {
-      method: 'POST',
-      body: formData
-    })
-
-    if (!res.ok) {
-      throw new Error(t('errors.uploadFailed', { status: String(res.status) }))
-    }
-
-    const data = await res.json()
-    const backendUrl = getBackendUrl()
-    if (backendUrl && data.url && data.url.startsWith('/')) {
-      return `${backendUrl}${data.url}`
-    }
-    return data.url
-  }, [])
+  const uploadFile = useCallback(async (file, name) => (await uploadToServer(file, name || file.name)).url, [])
 
   /**
    * Upload all blob: files and build the timeline payload with server URLs.

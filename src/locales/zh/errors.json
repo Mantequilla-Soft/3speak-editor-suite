@@ -6,7 +6,6 @@
     "lostContact": "与渲染服务器失去联系。请重新渲染。",
     "serverStatus": "服务器返回 {{status}}"
   },
-  "uploadFailed": "上传失败：{{status}}",
   "signIn": {
     "loggedOut": "请先登录 3Speak 再使用编辑器。",
     "failed": "请登录 3Speak 以上传和渲染（登录已取消或未成功）。"

@@ -6,7 +6,6 @@
     "lostContact": "Naputol ang koneksyon sa render server. Pakii-render ulit.",
     "serverStatus": "Sumagot ang server ng {{status}}"
   },
-  "uploadFailed": "Pumalya ang upload: {{status}}",
   "signIn": {
     "loggedOut": "Mag-log in sa 3Speak para magamit ang editor.",
     "failed": "Mag-sign in sa 3Speak para mag-upload at mag-render (kinansela o hindi gumana ang pag-sign in)."

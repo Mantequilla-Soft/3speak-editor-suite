@@ -6,7 +6,6 @@
     "lostContact": "İşleme sunucusuyla bağlantı kesildi. Lütfen yeniden işle.",
     "serverStatus": "Sunucunun yanıtı: {{status}}"
   },
-  "uploadFailed": "Yükleme başarısız: {{status}}",
   "signIn": {
     "loggedOut": "Düzenleyiciyi kullanmak için 3Speak'te oturum aç.",
     "failed": "Yüklemek ve işlemek için 3Speak'te oturum aç (oturum açma iptal edildi ya da çalışmadı)."
