@@ -17,6 +17,7 @@ import { reframeFilter, normalizeReframe } from '../utils/reframe.js'
 import { ffmpegVideoTiming, ffmpegAudioTiming, timeMap, sourceAt } from '../utils/clipSpeed.js'
 import { keyframeBase, hasVisualKeyframes, layerPivot, ffmpegVolumeFilter } from '../utils/keyframes.js'
 import { withKeyframeTail, videoKeyframeGraph, filterGraphArgs } from '../utils/keyframeRender.js'
+import { timelineEnd } from '../utils/timelineEnd.js'
 
 // clip volume 0..100 -> gain. 0 means silent: `volume || 100` used to turn it into full volume.
 const clipVolume = clip => (Number.isFinite(+clip.volume) ? Math.max(0, +clip.volume) : 100) / 100
@@ -71,14 +72,9 @@ export async function buildAndRunFFmpeg({ timeline: given, downloadedFiles, outp
   const videoTracks = timeline.tracks.filter(t => t.type === 'video' && t.visible !== false)
   const audioTracks = timeline.tracks.filter(t => t.type === 'audio')
 
-  // Calculate total timeline duration
-  let totalDuration = 0
-  for (const track of timeline.tracks) {
-    for (const clip of track.clips) {
-      const clipEnd = (clip.timelinePosition || 0) + (clip.endTime - clip.startTime)
-      totalDuration = Math.max(totalDuration, clipEnd)
-    }
-  }
+  // Total timeline duration: the output is cut to it. The same function measures a Short for
+  // its length limit before the job is taken (proGate.js), so the two always agree.
+  const totalDuration = timelineEnd(timeline.tracks)
 
   if (totalDuration === 0) {
     throw new Error('Timeline has no duration')

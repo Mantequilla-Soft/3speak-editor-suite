@@ -7,7 +7,7 @@ import { buildAndRunFFmpeg, RENDER_CACHE_DIR } from '../services/ffmpeg.js'
 import { renderAudioTimeline, audioTimelineEnd } from '../services/audioRender.js'
 import crypto from 'crypto'
 import { requireSignIn } from '../auth.js'
-import { landscapeRenderRefusal } from '../proGate.js'
+import { landscapeRenderRefusal, shortLengthRefusal } from '../proGate.js'
 import { renderUrlOf } from '../utils/uploadFiles.js'
 import { emojiDownloads, emojiKey, writeSubtitleFiles } from '../services/captionBurn.js'
 import { createRenderQueue, createJobStore, QueueFullError } from '../utils/renderQueue.js'
@@ -92,6 +92,8 @@ export async function cachedDownload(url, jobDir, state = {}) {
  * POST /api/render
  * Body: { timeline: { tracks, outputWidth, outputHeight, fps }, mediaUrls }
  * 403 { code: 'pro_required', feature: 'landscape_editor', upgrade_url }: a landscape render of a free user
+ * 403 / 400 { code: 'short_too_long', maxSeconds, length, pro, upgrade_url? }: a Short longer than
+ *   2 minutes (3 for 3Speak Pro; 403 when Pro would make it fit)
  */
 router.post('/', requireSignIn, async (req, res) => {
   try {
@@ -112,6 +114,9 @@ router.post('/', requireSignIn, async (req, res) => {
     // Landscape (16:9, 4:3, 1:1) is 3Speak Pro; Shorts, audio and Ad Wizard mixes stay free (proGate.js)
     const refusal = await landscapeRenderRefusal(req, timeline)
     if (refusal) return res.status(403).json(refusal)
+    // A Short: 2 minutes, 3 for 3Speak Pro, from the signed sign-in (proGate.js), never from the request
+    const tooLong = await shortLengthRefusal(req, timeline)
+    if (tooLong) return res.status(tooLong.status).json(tooLong.body)
 
     let job
     try {

@@ -2,12 +2,14 @@
 // once it has the 3Speak sign-in, so a free user sees the Pro notice before editing, not only
 // when the render is refused. Same rule as the render route (proGate.js); without a sign-in the
 // answer is "not allowed" while the rule is on (the editor opened outside 3Speak).
+// `pro` is the account's 3Speak Pro itself, whatever the landscape switch: the editor gives a
+// Short 3 minutes for `true` only (null, unknown, counts as free), as the render route does.
 //
 // -> { landscapeProOnly, landscapeAllowed, pro: true | false | null, reason, user, upgradeUrl }
 import { Router } from 'express'
 import { SIGN_IN_REQUIRED } from '../auth.js'
 import { verifyEditorToken } from './projects.js'
-import { proGateConfig, landscapeAccess, upgradeUrlFor } from '../proGate.js'
+import { proGateConfig, landscapeAccess, upgradeUrlFor, proStatus } from '../proGate.js'
 
 const router = Router()
 
@@ -19,7 +21,8 @@ router.get('/', async (req, res) => {
     return res.json({ landscapeProOnly: cfg.enabled, landscapeAllowed: !cfg.enabled, pro: null, reason: cfg.enabled ? 'sign-in' : 'disabled', user: null, upgradeUrl: null })
   }
   const access = await landscapeAccess(who, cfg)
-  const pro = !who ? null : access.reason === 'token' || access.reason === 'pro' ? true : access.reason === 'free' ? false : null
+  // the lookup is cached, so asking again after landscapeAccess costs no second request
+  const pro = await proStatus(who, cfg)
   res.json({
     landscapeProOnly: cfg.enabled,
     landscapeAllowed: access.allowed,
