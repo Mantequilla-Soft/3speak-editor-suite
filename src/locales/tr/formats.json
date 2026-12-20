@@ -2,7 +2,8 @@
   "aspect": {
     "short": {
       "label": "Short",
-      "hint": "Dikey, en fazla 2 dakika, Short olarak paylaşılır"
+      "hint": "Dikey, en fazla 2 dakika, Short olarak paylaşılır",
+      "hintPro": "Dikey, en fazla 3 dakika, Short olarak paylaşılır"
     },
     "landscape": {
       "label": "Yatay",

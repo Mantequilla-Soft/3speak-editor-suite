@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { X, Crop, Crown } from './icons'
-import { PROJECT_ASPECTS, ASPECT_INFO, aspectValue, aspectLabel } from '../utils/projectFormat'
+import { PROJECT_ASPECTS, ASPECT_INFO, aspectValue, aspectLabel, aspectHintKey } from '../utils/projectFormat'
 import { limitText, maxSecondsFor, formatLength, getTimelineEnd } from '../utils/limits'
 import { isProAspect } from '../utils/landscapeAccess'
 import { useT } from '../i18n'
@@ -29,8 +29,9 @@ export function ProBadge() {
  * is, opening the picker. Changing it keeps every clip; footage is fitted into
  * the new frame (Export as reframes it around faces instead). proLocked: a free user, so the
  * landscape, classic and square shapes carry the Pro mark (picking one shows the Pro notice).
+ * pro: the backend knows this user as 3Speak Pro, so a Short may be 3 minutes (utils/limits.js).
  */
-export default function ProjectFormat({ aspect, onChange, tracks, proLocked = false }) {
+export default function ProjectFormat({ aspect, onChange, tracks, proLocked = false, pro = false }) {
   const { t } = useT()
   const [open, setOpen] = useState(false)
   const shape = aspectLabel(ASPECT_INFO[aspect] ? aspect : '9:16')
@@ -57,7 +58,8 @@ export default function ProjectFormat({ aspect, onChange, tracks, proLocked = fa
             </div>
             <div className="remix-picker-options">
               {PROJECT_ASPECTS.map(a => {
-                const over = length > maxSecondsFor('video', a) + 0.01
+                const max = maxSecondsFor('video', a, { pro })
+                const over = length > max + 0.01
                 return (
                   <button
                     key={a}
@@ -69,8 +71,8 @@ export default function ProjectFormat({ aspect, onChange, tracks, proLocked = fa
                     <span className="remix-picker-copy">
                       <strong>{aspectLabel(a)}{proLocked && isProAspect(a) && <ProBadge />}</strong>
                       <small>
-                        {t(ASPECT_INFO[a].hintKey)}
-                        {over ? ` · ${t('formats.picker.tooLong', { length: formatLength(length), limit: limitText(maxSecondsFor('video', a)) })}` : ''}
+                        {t(aspectHintKey(a, pro))}
+                        {over ? ` · ${t('formats.picker.tooLong', { length: formatLength(length), limit: limitText(max) })}` : ''}
                       </small>
                     </span>
                   </button>

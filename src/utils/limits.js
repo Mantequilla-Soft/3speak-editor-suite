@@ -7,6 +7,13 @@ import { MAX_VIDEO_SECONDS, isShortAspect, readProjectAspect } from './projectFo
 // The 3Speak frontend accepts shorts up to SHORTS_MAX_DURATION_SEC (120 s by
 // default, src/utils/config.js there); keep the two in step.
 export const MAX_SHORT_SECONDS = 120
+// 3Speak Pro creators: Shorts up to 3 minutes (owner, 2026-12-20). Pro comes from the
+// backend's GET /api/pro-status (hooks/useLandscapeAccess.js); only a known `true` counts,
+// unknown or still loading is free. The render route enforces the same numbers from the
+// signed sign-in (backend/src/proGate.js), and 3Speak's own SHORTS_PRO_MAX_DURATION_SEC
+// must allow it too. The copy that names "3 minutes" (formats.aspect.short.hintPro,
+// pro.longerShorts) follows this number by hand.
+export const PRO_MAX_SHORT_SECONDS = 180
 // The audio editor (podcasts): up to 3 hours. The backend refuses longer audio
 // renders (MAX_AUDIO_RENDER_SECONDS in backend/src/routes/render.js); keep in step.
 export const MAX_AUDIO_SECONDS = 3 * 60 * 60
@@ -14,11 +21,22 @@ export const MAX_AUDIO_SECONDS = 3 * 60 * 60
 // Landscape, classic and square videos (utils/projectFormat.js): up to 10 minutes
 export { MAX_VIDEO_SECONDS }
 
-export const maxSecondsFor = (mode, aspect = '9:16') => (mode === 'audio' ? MAX_AUDIO_SECONDS : isShortAspect(aspect) ? MAX_SHORT_SECONDS : MAX_VIDEO_SECONDS)
+/**
+ * The longest render: the audio editor 3 hours; a Short 2 minutes, 3 with 3Speak Pro
+ * (`pro === true` only); landscape, classic and square 10 minutes for everyone.
+ */
+export const maxSecondsFor = (mode, aspect = '9:16', { pro = false } = {}) => (
+  mode === 'audio' ? MAX_AUDIO_SECONDS
+    : isShortAspect(aspect) ? (pro === true ? PRO_MAX_SHORT_SECONDS : MAX_SHORT_SECONDS)
+      : MAX_VIDEO_SECONDS
+)
+// What the page limit is made of: the project's shape and whether the user is Pro
+let projectAspect = readProjectAspect()
+let proUser = false
 // The limit of this page's editor: its mode is fixed per page (editorMode.js),
-// the video editor's shape can change (setProjectLimit). Live bindings: every
-// module that imports them reads the current value.
-export let MAX_TIMELINE_SECONDS = maxSecondsFor(EDITOR_MODE, readProjectAspect())
+// the video editor's shape can change (setProjectLimit), and so can Pro
+// (setProLimit). Live bindings: every module that imports them reads the current value.
+export let MAX_TIMELINE_SECONDS = maxSecondsFor(EDITOR_MODE, projectAspect)
 
 // Biggest file the editor takes: the backend accepts uploads up to 2 GB, and a
 // bigger file could never be rendered (or held by the browser for long)
@@ -39,19 +57,35 @@ export function limitText(seconds) {
 }
 // What a render of this project is: 'audio' (an export), 'short' or 'video'. Messages
 // pick a whole sentence by it (common.limits.atMost.<kind>), never glue a noun in.
-export let RENDER_KIND = EDITOR_MODE === 'audio' ? 'audio' : isShortAspect(readProjectAspect()) ? 'short' : 'video'
+export let RENDER_KIND = EDITOR_MODE === 'audio' ? 'audio' : isShortAspect(projectAspect) ? 'short' : 'video'
 // Read at call time, so they follow the language and the project's shape
 export const maxTimelineText = () => limitText(MAX_TIMELINE_SECONDS)
 /** "A Short can be at most 2 minutes." for this project. */
 export const atMostText = () => t(`common.limits.atMost.${RENDER_KIND}`, { limit: maxTimelineText() })
 
-/** The video project's shape changed: its limit follows (2 minutes for a Short, else 10). */
+/** The video project's shape changed: its limit follows (a Short 2 minutes, 3 with Pro; else 10). */
 export function setProjectLimit(aspect) {
   if (EDITOR_MODE === 'audio') return MAX_TIMELINE_SECONDS
-  MAX_TIMELINE_SECONDS = maxSecondsFor(EDITOR_MODE, aspect)
+  projectAspect = aspect
+  MAX_TIMELINE_SECONDS = maxSecondsFor(EDITOR_MODE, aspect, { pro: proUser })
   RENDER_KIND = isShortAspect(aspect) ? 'short' : 'video'
   return MAX_TIMELINE_SECONDS
 }
+
+/**
+ * The backend said whether this user is 3Speak Pro: a Short's limit follows. Only `true` is Pro;
+ * false, null (unknown) and anything else is free. Call it before the React state that shows it
+ * changes (as setProjectLimit), so the next render reads the new limit.
+ */
+export function setProLimit(pro) {
+  proUser = pro === true
+  if (EDITOR_MODE === 'audio') return MAX_TIMELINE_SECONDS
+  MAX_TIMELINE_SECONDS = maxSecondsFor(EDITOR_MODE, projectAspect, { pro: proUser })
+  return MAX_TIMELINE_SECONDS
+}
+
+/** Is the page limit the Pro one (the backend said this user is 3Speak Pro)? */
+export const isProLimit = () => proUser
 
 // Where the last clip on any track ends, i.e. how long a render would be.
 // The timeline itself is not capped; only rendering is held to the limit.

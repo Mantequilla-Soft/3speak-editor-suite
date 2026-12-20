@@ -18,8 +18,14 @@
 //
 // LANDSCAPE_EDITOR_PRO_ONLY=false switches the rule off (default on). CHECKER_URL picks the
 // checker, EDITOR_UPGRADE_URL the Pro page ({user} = the account), as on the audio servers.
+//
+// Shorts length (owner, 2026-12-20): a Short (9:16) is at most 2 minutes, 3 minutes for 3Speak
+// Pro. Same Pro answer as above (token, else the checker), with one difference: an unknown
+// answer (no sign-in, checker down) counts as FREE here, so a free user never gets a Short
+// longer than 2 minutes. That rule is always on (not behind LANDSCAPE_EDITOR_PRO_ONLY).
 import fs from 'fs'
 import path from 'path'
+import { timelineEnd } from './utils/timelineEnd.js'
 
 export const FEATURE = 'landscape_editor'
 const PRO_TTL_MS = 5 * 60 * 1000
@@ -27,6 +33,13 @@ const FREE_TTL_MS = 60 * 1000
 const FAIL_TTL_MS = 30 * 1000
 const CACHE_MAX = 5000
 const LOOKUP_TIMEOUT_MS = 3000
+
+// Longest Short, in seconds: free and 3Speak Pro. The editor holds the same numbers
+// (src/utils/limits.js MAX_SHORT_SECONDS, PRO_MAX_SHORT_SECONDS); keep them in step.
+export const MAX_SHORT_SECONDS = 120
+export const PRO_MAX_SHORT_SECONDS = 180
+// The editor lets a timeline through up to its limit + 0.01 s (float drift of trims): the same here
+const LENGTH_TOLERANCE_SECONDS = 0.01
 
 /** Settings, read on every call so tests (and a restart) see the env as it is. */
 export function proGateConfig(env = process.env) {
@@ -119,7 +132,7 @@ export async function lookupPro(user, cfg = proGateConfig()) {
     remember(key, pro, pro ? PRO_TTL_MS : FREE_TTL_MS)
     return pro
   } catch (err) {
-    console.warn(`[pro] Pro lookup for ${key} failed, landscape allowed (fail open): ${err.message}`)
+    console.warn(`[pro] Pro lookup for ${key} failed (landscape allowed, Shorts held to the free length): ${err.message}`)
     remember(key, null, FAIL_TTL_MS)
     return null
   }
@@ -149,6 +162,57 @@ export async function landscapeRenderRefusal(req, timeline, cfg = proGateConfig(
   if (access.allowed) return null
   console.log(`[pro] landscape render refused for ${req.signedIn.user} (${timeline.outputWidth}x${timeline.outputHeight}): not Pro`)
   return proRequiredBody(req.signedIn.user, cfg)
+}
+
+// ── Shorts length ─────────────────────────────────────────────────────────────────
+
+/**
+ * Is this signed-in user (req.signedIn: { user, pro } from auth.js) 3Speak Pro, whatever the
+ * landscape switch? true (the token says so, or the checker), false, or null when unknown (no
+ * sign-in, or the checker could not be asked).
+ */
+export async function proStatus(signedIn, cfg = proGateConfig()) {
+  if (!signedIn?.user) return null
+  if (signedIn.pro === true) return true
+  return lookupPro(signedIn.user, cfg)
+}
+
+/** The longest Short for a Pro answer: 3 minutes only for `true`, unknown counts as free. */
+export const shortMaxSeconds = (pro) => (pro === true ? PRO_MAX_SHORT_SECONDS : MAX_SHORT_SECONDS)
+
+const lengthText = (seconds) => {
+  const s = Math.ceil(seconds)
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+}
+
+/**
+ * The render route's length check for a Short. Resolves null when the render may go ahead, else
+ * { status, body }: 403 (with the Pro page) when the Short fits 3Speak Pro's limit but the user is
+ * not Pro, 400 when it is longer than this user's limit in any case. Pro is only asked for a Short
+ * longer than the free limit, so most renders cost no lookup.
+ */
+export async function shortLengthRefusal(req, timeline, cfg = proGateConfig()) {
+  if (renderShape(timeline) !== 'short') return null
+  const length = timelineEnd(timeline?.tracks)
+  if (!Number.isFinite(length)) return { status: 400, body: { error: 'Invalid timeline: clip times must be numbers' } }
+  if (length <= MAX_SHORT_SECONDS + LENGTH_TOLERANCE_SECONDS) return null
+  const user = req.signedIn?.user || null
+  const pro = await proStatus(req.signedIn, cfg)
+  const maxSeconds = shortMaxSeconds(pro)
+  if (length <= maxSeconds + LENGTH_TOLERANCE_SECONDS) return null
+  const proWouldFit = pro !== true && length <= PRO_MAX_SHORT_SECONDS + LENGTH_TOLERANCE_SECONDS
+  console.log(`[pro] Short of ${lengthText(length)} refused for ${user || 'an unknown user'}: the limit is ${lengthText(maxSeconds)} (Pro: ${pro})`)
+  return {
+    status: proWouldFit ? 403 : 400,
+    body: {
+      error: `A Short can be at most ${maxSeconds / 60} minutes; this timeline is ${lengthText(length)}`,
+      code: 'short_too_long',
+      maxSeconds,
+      length: Math.round(length * 1000) / 1000,
+      pro: pro === true,
+      ...(proWouldFit && user ? { upgrade_url: upgradeUrlFor(user, cfg) } : {}),
+    },
+  }
 }
 
 // tests only

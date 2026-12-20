@@ -2,7 +2,8 @@
   "aspect": {
     "short": {
       "label": "Short",
-      "hint": "Pionowy, do 2 minut, publikowany jako Short"
+      "hint": "Pionowy, do 2 minut, publikowany jako Short",
+      "hintPro": "Pionowy, do 3 minut, publikowany jako Short"
     },
     "landscape": {
       "label": "Poziomo",

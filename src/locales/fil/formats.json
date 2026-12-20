@@ -2,7 +2,8 @@
   "aspect": {
     "short": {
       "label": "Short",
-      "hint": "Patayo, hanggang 2 minuto, ipo-post bilang Short"
+      "hint": "Patayo, hanggang 2 minuto, ipo-post bilang Short",
+      "hintPro": "Patayo, hanggang 3 minuto, ipo-post bilang Short"
     },
     "landscape": {
       "label": "Landscape",
