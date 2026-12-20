@@ -7,7 +7,7 @@ import { isReframable, normalizeReframe } from '../utils/reframe'
 import { trackClipFaces } from '../utils/faceTrack'
 import { maxSecondsFor, limitText } from '../utils/limits'
 import { isHlsUrl } from '../utils/hlsHelper'
-import { isProRefusal } from '../utils/landscapeAccess'
+import { isProRefusal, isShortRefusal, shortRefusalText } from '../utils/landscapeAccess'
 import { useT } from '../i18n'
 import { isUseVideo } from '../utils/editorMode'
 
@@ -29,12 +29,14 @@ function trackableUrl(clip, fileStore) {
  * window can be shifted by hand. Then every ticked shape is rendered as its own
  * video, to download or to send to 3Speak (a 9:16 one as a Short, the others
  * as a normal video). lockedAspects: shapes this user may not render (the landscape editor is
- * 3Speak Pro, utils/landscapeAccess.js), shown with the Pro mark and not ticked.
+ * 3Speak Pro, utils/landscapeAccess.js), shown with the Pro mark and not ticked. pro: the backend
+ * knows this user as 3Speak Pro, so a 9:16 render may be 3 minutes instead of 2 (utils/limits.js);
+ * onShortRefused(body): the render route still refused one as too long.
  */
 export default function FormatsPanel({
   projectAspect, viewAspect, onViewAspect, tracks, fileStore, onUpdateClip, selectedClipId, onSelectClip,
   timelineEnd, buildPayload, canRender, renderBlocked, canSend, onSend,
-  lockedAspects = [], upgradeUrl = null, onProRequired = () => {}
+  lockedAspects = [], upgradeUrl = null, onProRequired = () => {}, pro = false, onShortRefused = () => {}
 }) {
   const { t, formatNumber } = useT()
   const percent = (p) => formatNumber(p, { style: 'percent', maximumFractionDigits: 0 })
@@ -51,7 +53,8 @@ export default function FormatsPanel({
 
   const selected = clips.find(c => c.id === selectedClipId) || null
   const reframe = selected ? normalizeReframe(selected.reframe) : null
-  const tooLongFor = (a) => timelineEnd > maxSecondsFor('video', a) + 0.01
+  const maxFor = (a) => maxSecondsFor('video', a, { pro })
+  const tooLongFor = (a) => timelineEnd > maxFor(a) + 0.01
   const lockedFor = (a) => lockedAspects.includes(a)
   const renderable = (a) => targets.includes(a) && !tooLongFor(a) && !lockedFor(a)
   const rendering = Object.values(jobs).some(j => j.status === 'running' || j.status === 'waiting')
@@ -112,6 +115,7 @@ export default function FormatsPanel({
       } catch (err) {
         if (err?.name === 'AbortError') { set({ status: 'stopped', phase: t('formats.job.stopped') }); break }
         if (isProRefusal(err)) { set({ status: 'failed', error: t('pro.refused') }); onProRequired(err.body); continue }
+        if (isShortRefusal(err)) { set({ status: 'failed', error: shortRefusalText(err.body) }); onShortRefused(err.body); continue }
         set({ status: 'failed', error: err.message })
       }
     }
@@ -195,7 +199,7 @@ export default function FormatsPanel({
         <div className="formats-chips" role="group" aria-label={t('formats.render.heading')}>
           {EXPORT_ASPECTS.map(a => (
             <button key={a} className="formats-chip" aria-pressed={targets.includes(a) && !lockedFor(a)} disabled={tooLongFor(a) || lockedFor(a) || rendering} onClick={() => toggleTarget(a)}
-              title={lockedFor(a) ? t('pro.shapeTitle') : tooLongFor(a) ? t(isShortAspect(a) ? 'common.limits.atMost.short' : 'common.limits.atMost.video', { limit: limitText(maxSecondsFor('video', a)) }) : undefined}>
+              title={lockedFor(a) ? t('pro.shapeTitle') : tooLongFor(a) ? t(isShortAspect(a) ? 'common.limits.atMost.short' : 'common.limits.atMost.video', { limit: limitText(maxFor(a)) }) : undefined}>
               {targets.includes(a) && !lockedFor(a) ? <Check size={14} /> : <AspectDiagram aspect={a} size={22} />}{aspectLabel(a)}{lockedFor(a) && <ProBadge />}
             </button>
           ))}
@@ -206,7 +210,7 @@ export default function FormatsPanel({
             {upgradeUrl && <a className="formats-pro-link" href={upgradeUrl} target="_blank" rel="noopener noreferrer">{t('pro.landscape.get')} <ExternalLink size={12} /></a>}
           </p>
         )}
-        {EXPORT_ASPECTS.some(tooLongFor) && <p>{t('formats.render.shortsLimit', { limit: limitText(maxSecondsFor('video', '9:16')) })}</p>}
+        {EXPORT_ASPECTS.some(tooLongFor) && <p>{t('formats.render.shortsLimit', { limit: limitText(maxFor('9:16')) })}</p>}
         {renderBlocked && <p className="formats-error">{renderBlocked}</p>}
         <div className="formats-row">
           {rendering ? (

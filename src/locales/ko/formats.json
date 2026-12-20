@@ -2,7 +2,8 @@
   "aspect": {
     "short": {
       "label": "쇼츠",
-      "hint": "세로, 최대 2분, 쇼츠로 게시"
+      "hint": "세로, 최대 2분, 쇼츠로 게시",
+      "hintPro": "세로, 최대 3분, 쇼츠로 게시"
     },
     "landscape": {
       "label": "가로",

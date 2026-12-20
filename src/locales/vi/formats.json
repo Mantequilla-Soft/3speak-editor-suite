@@ -2,7 +2,8 @@
   "aspect": {
     "short": {
       "label": "Shorts",
-      "hint": "Dọc, tối đa 2 phút, đăng dưới dạng Short"
+      "hint": "Dọc, tối đa 2 phút, đăng dưới dạng Short",
+      "hintPro": "Dọc, tối đa 3 phút, đăng dưới dạng Short"
     },
     "landscape": {
       "label": "Ngang",

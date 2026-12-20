@@ -4,6 +4,8 @@
 // user sees the Pro notice while editing instead of a refused render at the end. When the
 // question cannot be answered the editor does not lock anything (the backend fails open too).
 import { isShortAspect } from './projectFormat'
+import { MAX_SHORT_SECONDS, limitText } from './limits'
+import { t } from '../i18n'
 
 export const PRO_ASPECTS = ['16:9', '4:3', '1:1']
 export const isProAspect = (aspect) => !isShortAspect(aspect)
@@ -46,6 +48,18 @@ export function accessFromRefusal(body, user = null) {
 }
 
 export const isProRefusal = (x) => x?.code === 'pro_required'
+
+// A Short is 2 minutes, 3 with 3Speak Pro (utils/limits.js). The render route checks the length
+// from the signed sign-in too and answers 403 / 400 short_too_long { maxSeconds, pro } when the
+// timeline is longer than that user's limit (backend/src/proGate.js shortLengthRefusal).
+export const isShortRefusal = (x) => x?.code === 'short_too_long'
+/** Such a refusal for a user the backend does not know as Pro: the editor drops to the free limit. */
+export const shortRefusalSaysFree = (body) => isShortRefusal(body) && body.pro !== true
+/** "A Short can be at most 2 minutes." for such a refusal, in the interface language. */
+export function shortRefusalText(body) {
+  const max = Number(body?.maxSeconds)
+  return t('common.limits.atMost.short', { limit: limitText(max > 0 ? max : MAX_SHORT_SECONDS) })
+}
 
 /** The editor shows the Pro notice instead of the landscape editor. */
 export function landscapeLocked(access, aspect, audioMode = false) {

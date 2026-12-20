@@ -2,7 +2,8 @@
   "aspect": {
     "short": {
       "label": "Short",
-      "hint": "Wima, hadi dakika 2, inachapishwa kama Short"
+      "hint": "Wima, hadi dakika 2, inachapishwa kama Short",
+      "hintPro": "Wima, hadi dakika 3, inachapishwa kama Short"
     },
     "landscape": {
       "label": "Mlalo",

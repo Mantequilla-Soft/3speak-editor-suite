@@ -2,7 +2,8 @@
   "aspect": {
     "short": {
       "label": "Short",
-      "hint": "Staand, tot 2 minuten, geplaatst als Short"
+      "hint": "Staand, tot 2 minuten, geplaatst als Short",
+      "hintPro": "Staand, tot 3 minuten, geplaatst als Short"
     },
     "landscape": {
       "label": "Liggend",

@@ -436,8 +436,6 @@ export function useTimeline() {
   }, [])
 
   // Add files to library: uploads to backend for 480p encoding first, then makes available
-  // A song on an empty timeline defaults to the render limit (utils/limits.js)
-  const MAX_DURATION = MAX_TIMELINE_SECONDS
   const addToLibrary = useCallback(async (files) => {
     // Every file shows up in the library right away (durations read in
     // parallel); the uploads then share the parallel upload slots
@@ -561,7 +559,9 @@ export function useTimeline() {
           contentEnd = Math.max(contentEnd, (c.timelinePosition || 0) + (c.endTime - c.startTime))
         }
       }
-      const length = Math.min(duration, contentEnd > 0 ? contentEnd : MAX_DURATION)
+      // A song on an empty timeline defaults to the render limit (utils/limits.js), read
+      // now: it follows the shape and 3Speak Pro (a Pro user's Short is 3 minutes)
+      const length = Math.min(duration, contentEnd > 0 ? contentEnd : MAX_TIMELINE_SECONDS)
       const clip = {
         id: clipId,
         file: null,

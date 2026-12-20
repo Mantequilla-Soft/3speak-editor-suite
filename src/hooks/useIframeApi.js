@@ -1,7 +1,7 @@
 import { useEffect, useCallback, useRef, useState } from 'react'
 import { api, getBackendUrl } from '../utils/backendSelector'
 import { authFetch, currentToken } from '../utils/editorAuth'
-import { isProRefusal } from '../utils/landscapeAccess'
+import { isProRefusal, isShortRefusal, shortRefusalText } from '../utils/landscapeAccess'
 import { hasLayout } from '../utils/remixLayout'
 import { getClipChromaKey } from '../utils/chromaKey'
 import { uploadPersonMasks, personKeyPayload } from '../utils/personRender'
@@ -655,6 +655,13 @@ export function useIframeApi({ addToLibraryAndTimeline, addMusicClip = null, tra
         const error = t('pro.refused')
         setRenderStatus({ status: 'failed', error, progress: 0, code: err.code, refusal: err.body })
         if (isIframe) sendToParent('render-failed', { error, code: err.code, upgradeUrl: err.body?.upgrade_url })
+        return
+      }
+      // A Short longer than this user's limit (2 minutes, 3 with 3Speak Pro; backend proGate.js)
+      if (isShortRefusal(err)) {
+        const error = shortRefusalText(err.body)
+        setRenderStatus({ status: 'failed', error, progress: 0, code: err.code, refusal: err.body })
+        if (isIframe) sendToParent('render-failed', { error, code: err.code, ...(err.body?.upgrade_url ? { upgradeUrl: err.body.upgrade_url } : {}) })
         return
       }
       console.error('[useIframeApi] Render request failed:', err)

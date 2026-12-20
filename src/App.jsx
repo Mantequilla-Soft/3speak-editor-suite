@@ -57,7 +57,7 @@ import { episodeCovers } from './utils/podcastEpisode'
 import { finiteDuration } from './utils/mediaDuration'
 import { useProjectFormat } from './hooks/useProjectFormat'
 import { useLandscapeAccess } from './hooks/useLandscapeAccess'
-import { landscapeLocked, lockedExportAspects, isProRefusal } from './utils/landscapeAccess'
+import { landscapeLocked, lockedExportAspects, isProRefusal, isShortRefusal } from './utils/landscapeAccess'
 import LandscapeProNotice from './components/LandscapeProNotice'
 import { postFormat } from './utils/projectFormat'
 import { useT } from './i18n'
@@ -310,12 +310,21 @@ function App() {
 
   // The landscape editor (16:9, 4:3, 1:1) is 3Speak Pro; Shorts and the audio editor are free
   // (utils/landscapeAccess.js, enforced by the backend's render route). A free user in such a
-  // project gets the Pro notice; a refused render locks it too.
+  // project gets the Pro notice; a refused render locks it too. The same answer gives a Pro
+  // user's Shorts 3 minutes instead of 2 (landscape.pro, utils/limits.js setProLimit).
   const landscape = useLandscapeAccess({ session: draftSession, audioMode })
-  const { markRefused: markLandscapeRefused } = landscape
+  const { markRefused: markLandscapeRefused, markShortRefused } = landscape
   useEffect(() => {
     if (isProRefusal(renderStatus)) markLandscapeRefused(renderStatus.refusal)
-  }, [renderStatus, markLandscapeRefused])
+    else if (isShortRefusal(renderStatus)) markShortRefused(renderStatus.refusal)
+  }, [renderStatus, markLandscapeRefused, markShortRefused])
+  // A free user's Short over 2 minutes: the length notice says Pro makes 3 (known free only)
+  const proUpsellUrl = !audioMode && landscape.access?.pro === false && !landscape.pro ? landscape.access.upgradeUrl : null
+  // 3Speak sends the video before the sign-in, so an import's length notice can come before
+  // the Pro answer: once Pro is known, a timeline that fits its 3 minutes needs no notice
+  useEffect(() => {
+    if (landscape.pro && lengthNotice && lengthNotice.length <= MAX_TIMELINE_SECONDS + 0.01) dismissLengthNotice()
+  }, [landscape.pro, lengthNotice, dismissLengthNotice])
   const landscapeBlocked = landscapeLocked(landscape.access, activeAspectRatio, audioMode)
   const proLocked = !audioMode && landscape.access?.allowed === false
 
@@ -1632,6 +1641,8 @@ function App() {
         lockedAspects={lockedExportAspects(landscape.access, audioMode)}
         upgradeUrl={landscape.access?.upgradeUrl || null}
         onProRequired={markLandscapeRefused}
+        pro={landscape.pro}
+        onShortRefused={markShortRefused}
       />
     </div>
   ) : null
@@ -1760,7 +1771,7 @@ function App() {
           <div className="branding-left">
             <img src={logo3speak} alt="3Speak" className="branding-logo" />
             <span className="branding-text">{audioMode ? t('app.branding.audioEditor') : isVerticalVideo ? t('app.branding.shortsEditor') : t('app.branding.videoEditor')} <span className="branding-badge">{t('app.branding.beta')}</span></span>
-            {!audioMode && <ProjectFormat aspect={activeAspectRatio} onChange={(a) => { projectFormat.setAspect(a); setViewAspect(null) }} tracks={tracks} proLocked={proLocked} />}
+            {!audioMode && <ProjectFormat aspect={activeAspectRatio} onChange={(a) => { projectFormat.setAspect(a); setViewAspect(null) }} tracks={tracks} proLocked={proLocked} pro={landscape.pro} />}
             <span className="branding-info" onClick={() => setShowBackendInfo(prev => !prev)}>
               <Info size={14} />
               {showBackendInfo && (
@@ -2144,7 +2155,7 @@ function App() {
         {/* Remix mode picker (whole video arriving from the remix button) */}
         {remixPrompt && !showTour && <RemixModePicker onChoose={handleRemixChoice} />}
         {rejectedFiles.length > 0 && <TooLargeNotice files={rejectedFiles} onClose={dismissRejectedFiles} />}
-        {lengthNotice && !remixPrompt && !showTour && <LengthLimitNotice length={lengthNotice.length} onClose={dismissLengthNotice} />}
+        {lengthNotice && !remixPrompt && !showTour && <LengthLimitNotice length={lengthNotice.length} onClose={dismissLengthNotice} proUpsellUrl={proUpsellUrl} />}
         {drafts.prompt && !showTour && drafts.drafts?.length > 0 && (
           <DraftsPrompt drafts={drafts.drafts} limits={drafts.limits} onLoad={drafts.loadDraft} onStartNew={drafts.startNew} />
         )}
@@ -2699,7 +2710,7 @@ function App() {
       {/* Remix mode picker (whole video arriving from the remix button) */}
       {remixPrompt && <RemixModePicker onChoose={handleRemixChoice} />}
       {rejectedFiles.length > 0 && <TooLargeNotice files={rejectedFiles} onClose={dismissRejectedFiles} />}
-      {lengthNotice && !remixPrompt && <LengthLimitNotice length={lengthNotice.length} onClose={dismissLengthNotice} />}
+      {lengthNotice && !remixPrompt && <LengthLimitNotice length={lengthNotice.length} onClose={dismissLengthNotice} proUpsellUrl={proUpsellUrl} />}
       {drafts.prompt && drafts.drafts?.length > 0 && (
         <DraftsPrompt drafts={drafts.drafts} limits={drafts.limits} onLoad={drafts.loadDraft} onStartNew={drafts.startNew} />
       )}

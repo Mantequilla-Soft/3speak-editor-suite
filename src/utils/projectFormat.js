@@ -1,5 +1,5 @@
-// The shape of a video project: a Short (9:16, up to 2 minutes, posted as a
-// 3Speak Short) or a landscape, classic or square video (up to 10 minutes,
+// The shape of a video project: a Short (9:16, up to 2 minutes, 3 with 3Speak
+// Pro, posted as a 3Speak Short) or a landscape, classic or square video (up to 10 minutes,
 // posted as a normal 3Speak video). Picked at the top of the editor, or by the
 // page that opens it (?aspect=16:9, or ?format=landscape|classic|square|short).
 // Kept with the draft. The audio editor has no shape.
@@ -18,6 +18,14 @@ export const ASPECT_INFO = {
   '4:3': { id: 'classic', labelKey: 'formats.aspect.classic.label', hintKey: 'formats.aspect.classic.hint', short: false },
   '1:1': { id: 'square', labelKey: 'formats.aspect.square.label', hintKey: 'formats.aspect.square.hint', short: false }
 }
+
+/**
+ * The hint key of a shape in the picker. A Pro user's Short says "up to 3 minutes"
+ * (utils/limits.js PRO_MAX_SHORT_SECONDS), everyone else's "up to 2 minutes".
+ */
+export const aspectHintKey = (a, pro = false) => (
+  ASPECT_INFO[a]?.short && pro === true ? 'formats.aspect.short.hintPro' : (ASPECT_INFO[a] || ASPECT_INFO[DEFAULT_ASPECT]).hintKey
+)
 
 /** A shape's name in the interface language, with its ratio: "Short 9:16". */
 export const aspectLabel = (a) => (ASPECT_INFO[a] ? `${t(ASPECT_INFO[a].labelKey)} ${a}` : a)

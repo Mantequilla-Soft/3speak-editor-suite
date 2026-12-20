@@ -2,7 +2,8 @@
   "aspect": {
     "short": {
       "label": "Short",
-      "hint": "Vertical, até 2 minutos, publicado como Short"
+      "hint": "Vertical, até 2 minutos, publicado como Short",
+      "hintPro": "Vertical, até 3 minutos, publicado como Short"
     },
     "landscape": {
       "label": "Paisagem",

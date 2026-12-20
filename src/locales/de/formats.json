@@ -2,7 +2,8 @@
   "aspect": {
     "short": {
       "label": "Short",
-      "hint": "Hochformat, bis zu 2 Minuten, als Short gepostet"
+      "hint": "Hochformat, bis zu 2 Minuten, als Short gepostet",
+      "hintPro": "Hochformat, bis zu 3 Minuten, als Short gepostet"
     },
     "landscape": {
       "label": "Querformat",

@@ -5020,6 +5020,20 @@ body {
   color: var(--text-secondary);
 }
 
+/* a free user's Short that would fit 3Speak Pro's 3 minutes: the Pro page */
+.length-notice-pro a {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--accent);
+  font-weight: var(--fw-bold);
+  text-decoration: none;
+}
+
+.length-notice-pro a:hover {
+  text-decoration: underline;
+}
+
 .length-notice-ok {
   display: flex;
   align-items: center;
