@@ -4,7 +4,7 @@ import { placeStockClip } from '../utils/stockPlacement'
 import { STOCK_IMAGE_SECONDS } from '../utils/stockLibrary'
 import { rippleTrackId, rippleTrack } from '../utils/ripple'
 import { finiteDuration, isUsableDuration, pickDuration } from '../utils/mediaDuration'
-import { isHlsUrl, getHlsDuration } from '../utils/hlsHelper'
+import { isHlsUrl, getHlsDuration, onVideoSize } from '../utils/hlsHelper'
 import { downloadHlsToMp4 } from '../utils/hlsDownloader'
 import { api } from '../utils/backendSelector'
 import { uploadToServer } from '../utils/serverUpload'
@@ -155,19 +155,8 @@ function getMediaMetadataFromURL(url, mediaType) {
             hls.loadSource(url)
             hls.attachMedia(video)
 
-            // Use loadeddata (not loadedmetadata) so video frames are decoded and dimensions available
-            video.onloadeddata = () => {
-              if (video.videoWidth > 0 && video.videoHeight > 0) {
-                finish(video.videoWidth, video.videoHeight, hls)
-              }
-            }
-
-            // Also check on canplay as a fallback
-            video.oncanplay = () => {
-              if (video.videoWidth > 0 && video.videoHeight > 0) {
-                finish(video.videoWidth, video.videoHeight, hls)
-              }
-            }
+            // The size as soon as the browser knows it (utils/hlsHelper.js onVideoSize)
+            onVideoSize(video, (w, h) => finish(w, h, hls))
 
             hls.on(Hls.Events.ERROR, (_, data) => {
               if (data.fatal) finish(0, 0, hls)

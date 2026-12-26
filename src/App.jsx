@@ -6,7 +6,7 @@ import { useTimeline } from './hooks/useTimeline'
 import { useUndoableState } from './hooks/useHistory'
 import { useIframeApi } from './hooks/useIframeApi'
 import { STOCK_ENABLED } from './utils/stockLibrary'
-import { isHlsUrl } from './utils/hlsHelper'
+import { isHlsUrl, downloadOverlayOf } from './utils/hlsHelper'
 import { reverseClipOnBackend } from './utils/reverseClip'
 import { selectBackend, getBackendUrl, api } from './utils/backendSelector'
 import Timeline from './components/Timeline'
@@ -289,6 +289,7 @@ function App() {
     requestClose,
     draftSession,
     draftContext,
+    loadingMedia,
     closeRequest,
     answerClose,
     requestDraftSignIn,
@@ -1021,15 +1022,11 @@ function App() {
   // Spacebar stays out of the way while the picker or a guided recording is up
   spaceBlockedRef.current = !!remixPrompt || (inlineRecordingOpen && !!remixSession)
 
-  // Active HLS download for overlay
-  const activeHlsDownload = useMemo(() => {
-    const entries = Object.entries(hlsDownloads)
-    const downloading = entries.find(([, d]) => d.status === 'downloading')
-    if (!downloading) return null
-    const [id, info] = downloading
-    const item = library.find(l => l.id === id)
-    return { name: item?.name || t('app.media'), progress: info.progress }
-  }, [hlsDownloads, library, lang]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Active HLS download for overlay, or a link from the parent page still being read
+  const activeHlsDownload = useMemo(
+    () => downloadOverlayOf(hlsDownloads, library, loadingMedia, t('app.media')),
+    [hlsDownloads, library, loadingMedia, lang] // eslint-disable-line react-hooks/exhaustive-deps
+  )
 
   // Footage this browser cannot show while its playable copy is made; the
   // popup can be hidden per video (the library badge still shows the status)
