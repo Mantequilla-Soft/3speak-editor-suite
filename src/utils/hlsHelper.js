@@ -5,6 +5,37 @@ const loadHls = () => (hlsModule ||= import('hls.js').then(m => m.default))
 const mseSupported = () => typeof window !== 'undefined' && !!(window.MediaSource || window.ManagedMediaSource || window.WebKitMediaSource)
 
 /**
+ * Calls `done(width, height)` once `video` knows its picture size. The size is
+ * known at loadedmetadata: waiting for a decoded frame (loadeddata, canplay)
+ * never ends for a paused stream whose first frame comes after 0:00 (stream
+ * recordings start at about 1.4 s), so that probe sat out its whole timeout
+ * and the editor stayed empty meanwhile. `done` may be called more than once.
+ */
+export function onVideoSize(video, done) {
+  const check = () => {
+    if (video.videoWidth > 0 && video.videoHeight > 0) done(video.videoWidth, video.videoHeight)
+  }
+  for (const name of ['loadedmetadata', 'loadeddata', 'canplay']) video.addEventListener(name, check)
+}
+
+/**
+ * What the "Downloading Media" popup shows, or null: a download in progress
+ * (`hlsDownloads`: { [libraryId]: { status, progress } }), else a link the
+ * parent page handed over that is still being read (`loadingMedia`: { name }),
+ * so the editor is never empty while a 3Speak video is on its way.
+ */
+export function downloadOverlayOf(hlsDownloads, library, loadingMedia, fallbackName = '') {
+  const downloading = Object.entries(hlsDownloads || {}).find(([, d]) => d.status === 'downloading')
+  if (downloading) {
+    const [id, info] = downloading
+    const item = (library || []).find(l => l.id === id)
+    return { name: item?.name || fallbackName, progress: info.progress }
+  }
+  if (loadingMedia) return { name: loadingMedia.name || fallbackName, progress: 0 }
+  return null
+}
+
+/**
  * Check if a URL is an HLS stream (.m3u8)
  * Also matches proxied manifests whose .m3u8 target sits in the query string,
  * e.g. https://player.example/hls?u=https%3A%2F%2F...%2Fmanifest.m3u8

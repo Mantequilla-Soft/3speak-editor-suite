@@ -81,6 +81,9 @@ export function useIframeApi({ addToLibraryAndTimeline, addMusicClip = null, tra
   const [playlistCovers, setPlaylistCovers] = useState(null)
   // A published episode for the video podcast (open-video-podcast), or null
   const [podcastEpisode, setPodcastEpisode] = useState(null)
+  // A link from the parent page still being read before it is on the timeline
+  // ({ name }): the "Downloading Media" popup shows it (utils/hlsHelper.js)
+  const [loadingMedia, setLoadingMedia] = useState(null)
   // Texts written in 3Speak's own post editor (edit-text): requestId -> { resolve, timer }
   const textEditsRef = useRef(new Map())
 
@@ -131,7 +134,15 @@ export function useIframeApi({ addToLibraryAndTimeline, addMusicClip = null, tra
             if (clipEnd != null || urlRange.clipEnd != null) {
               range.clipEnd = clipEnd != null ? clipEnd : urlRange.clipEnd
             }
-            const added = await addToLibraryAndTimeline(url, name || file?.name || t('app.importedMedia'), mediaType, file ? { ...range, file } : range)
+            const label = name || file?.name || t('app.importedMedia')
+            // A 3Speak video by its link takes a few seconds to read: say so meanwhile
+            if (!file) setLoadingMedia({ name: label })
+            let added = null
+            try {
+              added = await addToLibraryAndTimeline(url, label, mediaType, file ? { ...range, file } : range)
+            } finally {
+              if (!file) setLoadingMedia(null)
+            }
             // The remix picker (stitch / reaction / free edit) is for someone else's
             // video. The creator's own file just goes on the timeline.
             if (added && !file && mediaType === 'video' && range.clipStart == null && range.clipEnd == null) {
@@ -746,6 +757,7 @@ export function useIframeApi({ addToLibraryAndTimeline, addMusicClip = null, tra
     // Remixes save drafts like anything else (the draft keeps the original)
     draftSession,
     draftContext,
+    loadingMedia,
     closeRequest,
     answerClose,
     requestDraftSignIn,
