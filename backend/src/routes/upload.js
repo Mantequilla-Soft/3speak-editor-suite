@@ -7,7 +7,7 @@ import crypto from 'crypto'
 import { createReadStream } from 'fs'
 import { v4 as uuidv4 } from 'uuid'
 import { requireSignIn } from '../auth.js'
-import { masterReason, masterScaleFilter, isHdr, masterName, proxyName, renderSource, pendingMasters } from '../utils/uploadFiles.js'
+import { masterReason, masterScaleFilter, isHdr, masterName, proxyName, renderSource, pendingMasters, isPlainFileName } from '../utils/uploadFiles.js'
 
 const router = Router()
 const UPLOAD_DIR = process.env.UPLOAD_DIR || '/app/uploads'
@@ -53,7 +53,8 @@ async function exists(p) {
 const storage = multer.diskStorage({
   destination: UPLOAD_DIR,
   filename: (req, file, cb) => {
-    const ext = path.extname(file.originalname) || '.bin'
+    // a plain extension only (like the chunked upload), so the name passes isPlainFileName
+    const ext = /^\.[a-z0-9]{1,8}$/i.test(path.extname(file.originalname)) ? path.extname(file.originalname) : '.bin'
     cb(null, `${uuidv4()}${ext}`)
   }
 })
@@ -541,6 +542,10 @@ router.get('/status/:filename', async (req, res) => {
  * (X-Render-Final: 0), so a render on another backend does not cache it.
  */
 router.get('/files/:filename', async (req, res) => {
+  // SECURITY (2026-12-30): `:filename` arrives URL-decoded, so `..%2F..%2Fetc%2Fpasswd`
+  // went into path.join() below and read any file of the server. Only a plain
+  // file name of ours is served; anything with a path in it is not found.
+  if (!isPlainFileName(req.params.filename)) return res.status(404).json({ error: 'File not found' })
   if (req.query.for === 'render') {
     const name = path.basename(req.params.filename)
     const pending = pendingMasters.get(name)
