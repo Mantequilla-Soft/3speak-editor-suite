@@ -67,6 +67,15 @@ export async function renderSource(dir, name, { pendingMaster = false, hdr = fal
   return null
 }
 
+/**
+ * A plain upload file name: letters, digits, `_`, `-` and dots, never starting with
+ * a dot (so no `..`, no `/` or `\\`, no hidden files). Every name we hand out
+ * (uuid + extension, _480p / _master / _dn-* copies) passes; a path never does.
+ */
+export function isPlainFileName(name) {
+  return typeof name === 'string' && name.length <= 200 && /^[A-Za-z0-9_-][A-Za-z0-9_.-]*$/.test(name)
+}
+
 // Our upload URLs: /api/upload/files/<name>, relative or on any editor backend
 const UPLOAD_URL = /^((?:https?:\/\/[^/?#]+)?\/api\/upload\/files\/)([A-Za-z0-9_.-]+)(?:\?[^#]*)?$/
 

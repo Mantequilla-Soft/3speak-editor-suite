@@ -1,4 +1,5 @@
-import { getActiveBackends, recordJobSent } from './backends.js'
+import { getActiveBackends, getAllBackends, recordJobSent } from './backends.js'
+import { pickRegistered, JOB_ID } from './backendAllow.js'
 import { getBackendHealth } from './healthChecker.js'
 import { rankBackends } from './pick.js'
 
@@ -26,6 +27,35 @@ function countSent(apiEndpoint, data) {
   if (!h || !h.healthy) return
   if (data?.status === 'queued' && Number.isFinite(h.queuedJobs)) h.queuedJobs++
   else h.activeJobs = (h.activeJobs || 0) + 1
+}
+
+// The registered backends, read again at most every 30 s (and once more on a miss,
+// for a backend added a moment ago). See backendAllow.js.
+let registered = { at: 0, list: [] }
+async function registeredBackend(raw) {
+  if (Date.now() - registered.at > 30_000) registered = { at: Date.now(), list: await getAllBackends() }
+  let hit = pickRegistered(raw, registered.list)
+  if (!hit && Date.now() - registered.at > 5_000) {
+    registered = { at: Date.now(), list: await getAllBackends() }
+    hit = pickRegistered(raw, registered.list)
+  }
+  return hit
+}
+
+async function checkedBackend(req, res) {
+  if (!JOB_ID.test(String(req.params.jobId))) {
+    res.status(400).json({ error: 'Invalid job id' })
+    return null
+  }
+  let endpoint = null
+  try {
+    endpoint = await registeredBackend(req.query.backend)
+  } catch {
+    res.status(503).json({ error: 'Backend list unavailable', retryAfter: 5 })
+    return null
+  }
+  if (!endpoint) res.status(400).json({ error: 'Unknown backend' })
+  return endpoint
 }
 
 export async function proxyRenderRequest(req, res) {
@@ -65,11 +95,11 @@ export async function proxyRenderRequest(req, res) {
 
 export async function proxyStatusRequest(req, res) {
   const { jobId } = req.params
-  const backendEndpoint = req.query.backend
-
-  if (!backendEndpoint) {
+  if (!req.query.backend) {
     return res.status(400).json({ error: 'backend query parameter required' })
   }
+  const backendEndpoint = await checkedBackend(req, res)
+  if (!backendEndpoint) return
 
   try {
     const proxyRes = await fetch(`${backendEndpoint}/api/render/${jobId}`)
@@ -82,11 +112,11 @@ export async function proxyStatusRequest(req, res) {
 
 export async function proxyAbortRequest(req, res) {
   const { jobId } = req.params
-  const backendEndpoint = req.query.backend
-
-  if (!backendEndpoint) {
+  if (!req.query.backend) {
     return res.status(400).json({ error: 'backend query parameter required' })
   }
+  const backendEndpoint = await checkedBackend(req, res)
+  if (!backendEndpoint) return
 
   try {
     const proxyRes = await fetch(`${backendEndpoint}/api/render/${jobId}/abort`, { method: 'POST', headers: req.get('Authorization') ? { Authorization: req.get('Authorization') } : {} })
